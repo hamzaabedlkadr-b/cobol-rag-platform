@@ -51,6 +51,21 @@ class PlatformTests(unittest.TestCase):
             after = fingerprint_paths([path])
         self.assertNotEqual(before, after)
 
+    def test_fingerprint_ignores_os_and_build_byproducts(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "src").mkdir()
+            (root / "src" / "module.py").write_text("x = 1\n", encoding="utf-8")
+            before = fingerprint_paths([root])
+            (root / "src" / ".DS_Store").write_bytes(b"junk")
+            (root / "pkg.egg-info").mkdir()
+            (root / "pkg.egg-info" / "PKG-INFO").write_text("Name: pkg\n", encoding="utf-8")
+            (root / ".pytest_cache").mkdir()
+            (root / ".pytest_cache" / "v").write_text("1", encoding="utf-8")
+            self.assertEqual(before, fingerprint_paths([root]))
+            (root / "src" / "module.py").write_text("x = 2\n", encoding="utf-8")
+            self.assertNotEqual(before, fingerprint_paths([root]))
+
     def test_publish_reuses_cached_jcl_without_copying_it(self) -> None:
         platform = load_platform(ROOT / "config" / "platform.toml")
         program = load_program(ROOT / "programs" / "PDCBVC" / "program.toml", platform)

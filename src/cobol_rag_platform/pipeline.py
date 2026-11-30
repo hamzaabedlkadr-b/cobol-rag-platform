@@ -868,11 +868,26 @@ def fingerprint_paths(paths: Iterable[Path], extra: object | None = None) -> str
         elif path.is_dir():
             for child in sorted((item for item in path.rglob("*") if item.is_file()), key=str):
                 relative = child.relative_to(path)
-                if any(part in {".git", "__pycache__", ".venv"} for part in relative.parts):
+                if _ignored_for_fingerprint(relative):
                     continue
                 digest.update(str(relative).encode("utf-8"))
                 _hash_file(digest, child)
     return digest.hexdigest()
+
+
+_FINGERPRINT_SKIP_DIRS = {".git", "__pycache__", ".venv", ".pytest_cache"}
+_FINGERPRINT_SKIP_FILES = {".DS_Store"}
+
+
+def _ignored_for_fingerprint(relative: Path) -> bool:
+    """Skip OS, editor and build byproducts that never change what a stage produces.
+
+    Without this, a stray .DS_Store or a pip egg-info folder under a hashed
+    repository would invalidate a stage's cache and force needless rework.
+    """
+    return relative.name in _FINGERPRINT_SKIP_FILES or any(
+        part in _FINGERPRINT_SKIP_DIRS or part.endswith(".egg-info") for part in relative.parts
+    )
 
 
 def _hash_file(digest: Any, path: Path) -> None:
