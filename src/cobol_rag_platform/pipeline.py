@@ -271,7 +271,7 @@ class Pipeline:
                 raise PipelineError(
                     "cobol-rekt is required, but no bundle exists and rekt.command is not configured in platform.toml"
                 )
-            return StageResult("rekt", "skipped", fingerprint, note="no exporter configured; continuing with MAPA/Hamza")
+            return StageResult("rekt", "skipped", fingerprint, note="no exporter configured; continuing with MAPA-only analysis")
 
         output = configured_output
         command = [self._format(token, rekt_output=output) for token in self.platform.rekt.command]

@@ -11,8 +11,8 @@ program.toml
     |
     +--> optional cobol-rekt exporter --> knowledge-base_rag/
     |
-    +--> MAPA/Hamza fixed-input pipeline --> RAG JSONL
-    |                                      or combined RAG JSONL
+    +--> MAPA/control_flow fixed-input pipeline --> RAG JSONL
+    |                                             or combined RAG JSONL
     +--> Ollama embeddings --> Chroma collection --> RAG API/UI
 ```
 
