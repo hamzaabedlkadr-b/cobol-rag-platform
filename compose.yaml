@@ -23,7 +23,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      COBOL_RAG_LLM_MODEL: ${COBOL_RAG_LLM_MODEL:-granite4.2:8b}
+      COBOL_RAG_LLM_MODEL: ${COBOL_RAG_LLM_MODEL:-qwen3.6:35b}
       COBOL_RAG_LLM_THINKING: ${COBOL_RAG_LLM_THINKING:-false}
       COBOL_RAG_EMBEDDING_MODEL: ${COBOL_RAG_EMBEDDING_MODEL:-mxbai-embed-large:latest}
       # Docker Desktop on macOS cannot pass through the Apple GPU, so inference in
@@ -32,7 +32,7 @@ services:
       COBOL_RAG_LLM_BASE_URL: ${COBOL_RAG_LLM_BASE_URL:-http://host.docker.internal:11434}
       COBOL_RAG_EMBEDDING_BASE_URL: ${COBOL_RAG_EMBEDDING_BASE_URL:-http://host.docker.internal:11434}
       COBOL_RAG_CONSTRAINED_ROUTING: ${COBOL_RAG_CONSTRAINED_ROUTING:-0}
-      COBOL_RAG_INVESTIGATION: ${COBOL_RAG_INVESTIGATION:-0}
+      COBOL_RAG_INVESTIGATION: ${COBOL_RAG_INVESTIGATION:-1}
       COBOL_RAG_INVESTIGATION_PROFILE: ${COBOL_RAG_INVESTIGATION_PROFILE:-standard}
       COBOL_RAG_MEMORY_ENABLED: ${COBOL_RAG_MEMORY_ENABLED:-false}
     volumes:
@@ -66,7 +66,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      COBOL_RAG_LLM_MODEL: ${COBOL_RAG_LLM_MODEL:-granite4.2:8b}
+      COBOL_RAG_LLM_MODEL: ${COBOL_RAG_LLM_MODEL:-qwen3.6:35b}
       COBOL_RAG_LLM_THINKING: ${COBOL_RAG_LLM_THINKING:-false}
       COBOL_RAG_EMBEDDING_MODEL: ${COBOL_RAG_EMBEDDING_MODEL:-mxbai-embed-large:latest}
       # Docker Desktop on macOS cannot pass through the Apple GPU, so inference in
@@ -75,7 +75,7 @@ services:
       COBOL_RAG_LLM_BASE_URL: ${COBOL_RAG_LLM_BASE_URL:-http://host.docker.internal:11434}
       COBOL_RAG_EMBEDDING_BASE_URL: ${COBOL_RAG_EMBEDDING_BASE_URL:-http://host.docker.internal:11434}
       COBOL_RAG_CONSTRAINED_ROUTING: ${COBOL_RAG_CONSTRAINED_ROUTING:-0}
-      COBOL_RAG_INVESTIGATION: ${COBOL_RAG_INVESTIGATION:-0}
+      COBOL_RAG_INVESTIGATION: ${COBOL_RAG_INVESTIGATION:-1}
       COBOL_RAG_INVESTIGATION_PROFILE: ${COBOL_RAG_INVESTIGATION_PROFILE:-standard}
       COBOL_RAG_MEMORY_ENABLED: ${COBOL_RAG_MEMORY_ENABLED:-false}
     ports:

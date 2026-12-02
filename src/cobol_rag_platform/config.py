@@ -112,7 +112,7 @@ def load_platform(path: Path) -> PlatformConfig:
         rag=RagSettings(
             python=os.getenv("RAG_PYTHON", str(rag.get("python", "python3"))),
             collection_prefix=str(rag.get("collection_prefix", "cobol")),
-            llm_model=os.getenv("COBOL_RAG_LLM_MODEL", str(rag.get("llm_model", "granite4.2:8b"))),
+            llm_model=os.getenv("COBOL_RAG_LLM_MODEL", str(rag.get("llm_model", "qwen3.6:35b"))),
             embedding_model=os.getenv(
                 "COBOL_RAG_EMBEDDING_MODEL",
                 str(rag.get("embedding_model", "mxbai-embed-large:latest")),
