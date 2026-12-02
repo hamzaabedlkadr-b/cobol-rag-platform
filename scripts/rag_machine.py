@@ -9,7 +9,6 @@ import argparse
 import hashlib
 import json
 import os
-import platform
 import re
 import shutil
 import subprocess
@@ -36,10 +35,12 @@ REPOSITORIES = {
     "cobol-rag-pipeline": ("https://github.com/erminlilaj/cobol-rag-pipeline.git", "wip/2026-09-15"),
     "cobol-rag-platform": ("https://github.com/hamzaabedlkadr-b/cobol-rag-platform.git", "wip/2026-09-15"),
 }
-RAG_MODE_BRANCHES = {
-    "standard": REPOSITORIES["cobol-rag-pipeline"][1],
-    "large": "feature/large-model-investigation",
-}
+# --rag-mode selects the investigation profile only. It never changes which git
+# branch the RAG checkout is on: the deployed branch is a separate, explicit
+# choice (--rag-branch). Hard-coded branch names here went stale and would have
+# moved a running machine back onto older code.
+RAG_MODES = ("standard", "large")
+DEFAULT_LLM_MODEL = "qwen3.6:35b"
 SUBMODULES = ("che-che4z-lsp-for-cobol-integration", "mojo-common", "woof")
 
 
@@ -89,9 +90,7 @@ def model_default() -> str:
         match = re.search(r"^COBOL_RAG_LLM_MODEL=(.+)$", env_path.read_text(), re.MULTILINE)
         if match and match.group(1).strip():
             return match.group(1).strip().strip('"\'')
-    if platform.system() == "Darwin" and platform.machine().lower() in {"arm64", "aarch64"}:
-        return "gemma4:e4b-mlx"
-    return "gemma4:e4b"
+    return DEFAULT_LLM_MODEL
 
 
 def discover_programs(root: Path) -> tuple[list[ProgramInput], list[str]]:
@@ -497,6 +496,8 @@ def _setup(args: argparse.Namespace) -> None:
     if not args.dry_run:
         check_docker()
     ensure_repositories(ROOT.parent, skip_update=args.skip_repo_update, dry_run=args.dry_run)
+    say(f"LLM model: {args.llm_model}; embedding model: {args.embedding_model}. Override with --llm-model or "
+        "COBOL_RAG_LLM_MODEL in .env; the default model needs substantial memory.")
     if not args.skip_model_pull:
         pull_models(args.ollama_url, (args.llm_model, args.embedding_model), dry_run=args.dry_run)
     else:
@@ -575,8 +576,10 @@ def _start(args: argparse.Namespace) -> None:
         read_json(health_url)
     except (OSError, urllib.error.URLError) as error:
         raise RuntimeError(f"Ollama is not reachable at {health_url}: {error}") from error
+    rag_branch = getattr(args, "rag_branch", None)
+    if rag_branch:
+        switch_rag_branch(rag_branch)
     if args.rag_mode:
-        switch_rag_mode(args.rag_mode)
         update_env({"COBOL_RAG_INVESTIGATION_PROFILE": args.rag_mode,
                     "COBOL_RAG_INVESTIGATION": "1"}, dry_run=False)
     run(["docker", "compose", "up", "-d", "--no-deps", "--force-recreate", "rag-api"])
@@ -584,9 +587,8 @@ def _start(args: argparse.Namespace) -> None:
     say("Open http://localhost:8000")
 
 
-def switch_rag_mode(mode: str) -> None:
-    """Fast-forward the selected RAG branch without touching the corpus."""
-    branch = RAG_MODE_BRANCHES[mode]
+def switch_rag_branch(branch: str) -> None:
+    """Fast-forward the named RAG branch without touching the corpus."""
     repo = ROOT.parent / "cobol-rag-pipeline"
     if not repo.is_dir():
         raise RuntimeError(f"RAG checkout does not exist: {repo}")
@@ -602,7 +604,7 @@ def switch_rag_mode(mode: str) -> None:
     else:
         run(["git", "switch", "--track", "-c", branch, f"origin/{branch}"], cwd=repo)
     run(["git", "merge", "--ff-only", f"origin/{branch}"], cwd=repo)
-    say(f"RAG mode: {mode} ({branch})")
+    say(f"RAG branch: {branch}")
 
 
 def main() -> int:
@@ -627,8 +629,12 @@ def main() -> int:
     install.add_argument("--dry-run", action="store_true")
     launch = sub.add_parser("start", help="Recreate the API without rebuilding the corpus")
     launch.add_argument("--ollama-url", help="Host-reachable Ollama URL; defaults to value inferred from .env")
-    launch.add_argument("--rag-mode", choices=tuple(RAG_MODE_BRANCHES),
-                        help="Fetch and switch the RAG branch, then start it against the existing index")
+    launch.add_argument("--rag-mode", choices=RAG_MODES,
+                        help="Select the investigation profile (standard or large) and recreate the API. "
+                             "The RAG checkout and its branch are not changed.")
+    launch.add_argument("--rag-branch", metavar="BRANCH",
+                        help="Fetch and fast-forward this branch of the RAG checkout before starting. "
+                             "Refuses to run over tracked local changes.")
     args = parser.parse_args()
     try:
         if args.command == "setup":

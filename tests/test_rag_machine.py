@@ -66,7 +66,7 @@ class MachineSetupTests(unittest.TestCase):
             self.assertEqual([item.name for item in added], ["NEWPROG"])
             self.assertIsNone(jcl)
 
-    def test_switch_rag_mode_fetches_requested_branch_without_resetting(self):
+    def test_switch_rag_branch_fetches_requested_branch_without_resetting(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "cobol-rag-platform"
             root.mkdir()
@@ -77,29 +77,47 @@ class MachineSetupTests(unittest.TestCase):
                  patch.object(rag_machine.subprocess, "check_output", return_value=""), \
                  patch.object(rag_machine.subprocess, "run", return_value=SimpleNamespace(returncode=1)), \
                  patch.object(rag_machine, "run", side_effect=lambda command, **kw: commands.append(command)):
-                rag_machine.switch_rag_mode("large")
-            branch = "feature/large-model-investigation"
+                rag_machine.switch_rag_branch("feature/batch-question-testing")
+            branch = "feature/batch-question-testing"
             self.assertEqual(commands, [
                 ["git", "fetch", "origin", branch],
                 ["git", "switch", "--track", "-c", branch, f"origin/{branch}"],
                 ["git", "merge", "--ff-only", f"origin/{branch}"],
             ])
 
-    def test_start_mode_changes_only_branch_and_profile_before_recreate(self):
+    def test_start_mode_changes_only_the_profile_and_never_the_branch(self):
         events = []
         args = SimpleNamespace(ollama_url="http://localhost:11434", rag_mode="large")
         with patch.object(rag_machine, "check_docker"), \
              patch.object(rag_machine, "read_json", return_value={"version": "test"}), \
-             patch.object(rag_machine, "switch_rag_mode", side_effect=lambda mode: events.append(("switch", mode))), \
+             patch.object(rag_machine, "switch_rag_branch", side_effect=AssertionError("--rag-mode moved the branch")), \
              patch.object(rag_machine, "update_env", side_effect=lambda values, **kw: events.append(("env", values))), \
              patch.object(rag_machine, "run", side_effect=lambda command, **kw: events.append(("run", command))), \
              patch.object(rag_machine, "wait_api", side_effect=lambda *a, **kw: events.append(("wait", kw))):
             rag_machine._start(args)
-        self.assertEqual(events[0], ("switch", "large"))
-        self.assertEqual(events[1], ("env", {"COBOL_RAG_INVESTIGATION_PROFILE": "large",
+        self.assertEqual(events[0], ("env", {"COBOL_RAG_INVESTIGATION_PROFILE": "large",
                                              "COBOL_RAG_INVESTIGATION": "1"}))
-        self.assertEqual(events[2][1][-1], "rag-api")
-        self.assertEqual(events[3], ("wait", {"expected_profile": "large"}))
+        self.assertEqual(events[1][1][-1], "rag-api")
+        self.assertEqual(events[2], ("wait", {"expected_profile": "large"}))
+
+    def test_start_switches_branch_only_when_asked_explicitly(self):
+        events = []
+        args = SimpleNamespace(ollama_url="http://localhost:11434", rag_mode=None,
+                               rag_branch="feature/batch-question-testing")
+        with patch.object(rag_machine, "check_docker"), \
+             patch.object(rag_machine, "read_json", return_value={"version": "test"}), \
+             patch.object(rag_machine, "switch_rag_branch", side_effect=lambda branch: events.append(("switch", branch))), \
+             patch.object(rag_machine, "update_env", side_effect=AssertionError("profile changed without --rag-mode")), \
+             patch.object(rag_machine, "run", side_effect=lambda command, **kw: events.append(("run", command))), \
+             patch.object(rag_machine, "wait_api", side_effect=lambda *a, **kw: events.append(("wait", kw))):
+            rag_machine._start(args)
+        self.assertEqual(events[0], ("switch", "feature/batch-question-testing"))
+        self.assertEqual(events[1][1][-1], "rag-api")
+
+    def test_model_default_falls_back_to_the_shared_default_not_a_hardware_guess(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with patch.object(rag_machine, "ROOT", Path(temporary)):
+                self.assertEqual(rag_machine.model_default(), rag_machine.DEFAULT_LLM_MODEL)
 
     def test_setup_continues_after_individual_program_failures(self):
         programs = [rag_machine.ProgramInput(name, Path(name), Path(name), Path(name))
