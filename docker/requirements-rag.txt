@@ -1,6 +1,7 @@
 chromadb
 ijson>=3.3,<4
 fastapi
+jsonschema>=4.18,<5
 llama-index
 llama-index-embeddings-ollama
 llama-index-llms-ollama>=0.9.1,<0.11
