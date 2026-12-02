@@ -149,9 +149,12 @@ handling is preserved. Reports can contain internal paths, dataset names and
 tool output; review them before sharing. They remain local inside `.runs/` and
 are not committed to Git.
 
-The default LLM tag is `gemma4:e4b-mlx` on Apple Silicon and `gemma4:e4b`
-elsewhere; the embedding model is `mxbai-embed-large:latest`. Override them
-with `--llm-model` and `--embedding-model`. For remote Ollama, pass
+The default LLM tag is `qwen3.6:35b`, which needs substantial memory; the
+embedding model is `mxbai-embed-large:latest`. Override them with `--llm-model`
+and `--embedding-model`, or set `COBOL_RAG_LLM_MODEL` in `.env` (a machine's
+`.env` always wins). Smaller machines should choose a smaller model, for example
+`gemma4:e4b`. The model a running API really uses is the `llm` field of
+`/api/health`, never a default written in a file. For remote Ollama, pass
 `--ollama-url http://server:11434`; the helper pulls models on that server and
 writes the reachable URL into `.env`. If Docker needs a different URL than the
 host, also pass `--container-ollama-url`. `start_rag` reads the configured
@@ -165,37 +168,35 @@ bound to `http://localhost:8000`; it has no authentication and should not be
 exposed directly to the internet. Without `--rag-mode`, `start_rag` only
 recreates the API; it does not rebuild artifacts or pull repositories/models.
 
-### Switch between standard and large-model investigation
+### Choose the investigation profile and the RAG branch
 
-After the four repositories and corpus are set up, use one command from the
-`cobol-rag-platform` directory to select the RAG code and restart the API:
+The profile and the code branch are two separate choices. From the
+`cobol-rag-platform` directory:
 
 ```sh
 ./start_rag.sh --rag-mode large
 ./start_rag.sh --rag-mode standard
+./start_rag.sh --rag-branch feature/workspace-ui-outcomes
 ```
 
-The first command selects the experimental
-`feature/large-model-investigation` branch; the second returns to the tested
-`wip/2026-09-15` branch. Each fetches and fast-forwards the selected RAG branch,
-sets the matching investigation profile in `.env`, recreates `rag-api`, and
-checks health. It keeps the existing index, analyzed inputs, and configured
-Ollama model. The large profile allows more bounded source and evidence per
-investigation, a larger context and tool budget, and more self-directed
-multi-artifact analysis; evidence validation still applies. It may use more
-time and model tokens. Neither command reruns the analyzers or reindexes data.
-If the RAG checkout has tracked local changes, switching stops rather than
-overwriting them. On an existing machine, first update `cobol-rag-platform`
-once to obtain the new `--rag-mode` option.
+`--rag-mode` only sets the investigation profile in `.env` (and turns the
+investigation system on), recreates `rag-api`, and checks health. It never
+changes which branch the RAG checkout is on. The large profile allows more
+bounded source and evidence per investigation, a larger context and tool
+budget, and more self-directed multi-artifact analysis; evidence validation
+still applies. It may use more time and model tokens.
+
+`--rag-branch BRANCH` fetches and fast-forwards that branch of the RAG checkout
+before starting; it stops rather than overwrite tracked local changes. It is the
+only option that moves the checkout, so a running machine is never switched to
+older code by accident. Neither option reruns the analyzers or reindexes data.
 
 ---
 
-> For the current Gemma investigation testing checkpoint, follow
-> [TESTING_HANDOFF_2026-09-29.md](TESTING_HANDOFF_2026-09-29.md).
-> It supersedes the branch/model choices below: the current RAG and platform
-> branch is `wip/2026-09-15`, investigation must be enabled, and conversation
-> memory is disabled. The older Granite commands below are not the current
-> tested configuration.
+> **Current state:** read [HANDOFF_2026-12-02.md](HANDOFF_2026-12-02.md) first.
+> It records the real branches, defaults and test baselines. Parts of this file
+> below predate it (the Granite model, the old branch names in the clone
+> commands, and the September testing handoffs, which are historical).
 
 Four repositories run as one system. This file covers what to install on a new
 machine, what to run on a machine that is already set up, and where to look when
@@ -224,14 +225,16 @@ running on your machine, **not** the `ollama` container. On macOS, Docker cannot
 reach the Apple GPU, so a model inside the container runs on CPU and is very
 slow. Ollama on the host uses Metal.
 
-So on a new machine you must install Ollama yourself and pull two models:
+So on a new machine you must install Ollama yourself and pull two models: the
+LLM you configured (the default is `qwen3.6:35b`; choose a smaller one such as
+`gemma4:e4b` on a smaller machine) and the embedding model:
 
 ```bash
-ollama pull granite4.2:8b
+ollama pull qwen3.6:35b
 ollama pull mxbai-embed-large
 ```
 
-`granite4.2:8b` is ~5.3 GB, `mxbai-embed-large` ~669 MB.
+`mxbai-embed-large` is ~669 MB; check the size of your LLM before pulling it.
 Thinking is disabled for the RAG runtime because short routing calls require
 compact JSON/content responses; it can be enabled explicitly with
 `COBOL_RAG_LLM_THINKING=true` for experiments.
