@@ -68,6 +68,8 @@ services:
     environment:
       COBOL_RAG_LLM_MODEL: ${COBOL_RAG_LLM_MODEL:-qwen3.6:35b}
       COBOL_RAG_LLM_THINKING: ${COBOL_RAG_LLM_THINKING:-false}
+      # Show the model's thinking live in the UI (slower: thinking costs extra tokens).
+      COBOL_RAG_STREAM_THINKING: ${COBOL_RAG_STREAM_THINKING:-false}
       COBOL_RAG_EMBEDDING_MODEL: ${COBOL_RAG_EMBEDDING_MODEL:-mxbai-embed-large:latest}
       # Docker Desktop on macOS cannot pass through the Apple GPU, so inference in
       # the ollama container is CPU-only. Point at the host's native Ollama, which

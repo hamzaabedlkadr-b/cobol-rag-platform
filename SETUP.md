@@ -239,6 +239,12 @@ Thinking is disabled for the RAG runtime because short routing calls require
 compact JSON/content responses; it can be enabled explicitly with
 `COBOL_RAG_LLM_THINKING=true` for experiments.
 
+To watch the model think while a question runs, set `COBOL_RAG_STREAM_THINKING=true`
+in `.env` and run `docker compose up -d rag-api` (a plain `restart` does not re-read
+`.env`). The UI then shows a live "Model thinking" block, labelled unverified, above
+the activity list. Each model call gets 4,096 extra output tokens for its thinking, so
+questions get slower; switch it back to `false` for timed runs.
+
 To use the container's Ollama instead (Linux, or a machine with no host Ollama),
 set `COBOL_RAG_LLM_BASE_URL=http://ollama:11434` and the same for
 `COBOL_RAG_EMBEDDING_BASE_URL` in `.env`.
