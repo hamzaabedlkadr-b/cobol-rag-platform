@@ -242,8 +242,13 @@ compact JSON/content responses; it can be enabled explicitly with
 To watch the model think while a question runs, set `COBOL_RAG_STREAM_THINKING=true`
 in `.env` and run `docker compose up -d rag-api` (a plain `restart` does not re-read
 `.env`). The UI then shows a live "Model thinking" block, labelled unverified, above
-the activity list. Each model call gets 4,096 extra output tokens for its thinking, so
-questions get slower; switch it back to `false` for timed runs.
+the activity list. Only the investigation and answer steps think; rewriting the
+question, reviews and tool repairs answer directly, and so does every step once less
+than 150 s are left. A thinking step gets 4,096 extra output tokens, and thinking longer
+than about 2,500 tokens is stopped and the step asked again without thinking. Two
+optional `.env` settings change this: `COBOL_RAG_THINKING_PHASES=all` makes every step
+think, and `COBOL_RAG_THINKING_TOKEN_CAP=4000` (for example) allows longer thinking.
+Questions are still slower than with thinking off; switch it back to `false` for timed runs.
 
 To use the container's Ollama instead (Linux, or a machine with no host Ollama),
 set `COBOL_RAG_LLM_BASE_URL=http://ollama:11434` and the same for

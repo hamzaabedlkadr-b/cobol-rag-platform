@@ -70,6 +70,11 @@ services:
       COBOL_RAG_LLM_THINKING: ${COBOL_RAG_LLM_THINKING:-false}
       # Show the model's thinking live in the UI (slower: thinking costs extra tokens).
       COBOL_RAG_STREAM_THINKING: ${COBOL_RAG_STREAM_THINKING:-false}
+      # With live thinking on: which steps think (comma list, or "all") and the thinking
+      # length (about tokens) after which a step is asked again without thinking.
+      # Empty keeps the RAG defaults.
+      COBOL_RAG_THINKING_PHASES: ${COBOL_RAG_THINKING_PHASES:-}
+      COBOL_RAG_THINKING_TOKEN_CAP: ${COBOL_RAG_THINKING_TOKEN_CAP:-}
       COBOL_RAG_EMBEDDING_MODEL: ${COBOL_RAG_EMBEDDING_MODEL:-mxbai-embed-large:latest}
       # Docker Desktop on macOS cannot pass through the Apple GPU, so inference in
       # the ollama container is CPU-only. Point at the host's native Ollama, which
